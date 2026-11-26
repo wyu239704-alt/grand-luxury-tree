@@ -146,7 +146,7 @@
         /* Webcam feedback */
         #webcam-wrapper {
             position: absolute; bottom: 100px; left: 20px;         
-            width: 120px; height: 90px;
+            width: 184px; height: 138px;
             border: 1px solid rgba(212, 175, 55, 0.5); 
             box-shadow: 0 0 20px rgba(0,0,0,0.9);
             border-radius: 4px; overflow: hidden; 
@@ -269,6 +269,7 @@
             .control-btn { padding: 8px 12px; font-size: 9px; letter-spacing: 1px; min-width: 0; }
             .hint-text { display: none; }
             .mode-btn { width: 42px; height: 42px; font-size: 17px; }
+            #webcam-wrapper { width: 118px; height: 88px; bottom: 92px; left: 10px; }
             body, #ui-layer { overflow: hidden; }
         }
     </style>
@@ -848,31 +849,73 @@
 
         async function initMediaPipe() {
             if (isCameraRunning) return;
-            camBtn.innerText = "Initializing...";
-            debugInfo.innerText = "Loading AI models...";
+            camBtn.innerText = "Starting...";
+            debugInfo.innerText = "Requesting camera...";
             video = document.getElementById('webcam');
+
+            // ---- 1) 先开摄像头。muted + 显式 play()，否则自动播放策略会让预览一直是黑的 ----
             try {
-                const vision = await FilesetResolver.forVisionTasks("./vendor/mediapipe/wasm");
-                handLandmarker = await HandLandmarker.createFromOptions(vision, {
-                    baseOptions: { modelAssetPath: `./models/hand_landmarker.task`, delegate: "GPU" },
-                    runningMode: "VIDEO", numHands: 1
-                });
-                const constraints = { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } };
+                video.muted = true;
+                video.setAttribute('playsinline', '');
+                video.setAttribute('autoplay', '');
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('getUserMedia unavailable — needs HTTPS or localhost');
+                }
+                const constraints = { audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } };
                 const stream = await navigator.mediaDevices.getUserMedia(constraints);
                 video.srcObject = stream;
-                video.addEventListener("loadeddata", predictWebcam);
-                document.getElementById('webcam-wrapper').style.opacity = 1;
-                debugInfo.innerText = "Gesture Active: Show Hand";
-                camBtn.innerText = "Gesture Active";
+                const wrap = document.getElementById('webcam-wrapper');
+                if (wrap) { wrap.style.opacity = 1; wrap.classList.remove('ui-hidden'); }
+                await video.play().catch(function () {});
+                // loadeddata 可能早于监听器触发，这里用轮询兜底，确保真的有画面
+                await new Promise(function (res) {
+                    if (video.readyState >= 2 && video.videoWidth > 0) return res();
+                    let n = 0;
+                    const t = setInterval(function () {
+                        n++;
+                        if ((video.readyState >= 2 && video.videoWidth > 0) || n > 80) { clearInterval(t); res(); }
+                    }, 100);
+                });
+                debugInfo.innerText = "Camera on · loading hand model...";
+                camBtn.innerText = "Loading AI...";
+            } catch (e) {
+                console.warn('Camera error:', e);
+                let msg = 'Camera Error: ' + (e.name || e.message || 'unknown');
+                if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError' || e.name === 'SecurityError') msg = 'Please allow camera access!';
+                else if (location.protocol !== 'https:' && location.hostname !== 'localhost') msg = 'HTTPS required for camera!';
+                else if (e.name === 'NotFoundError' || e.name === 'DevicesNotFoundError') msg = 'No camera found on this device.';
+                else if (e.name === 'NotReadableError' || e.name === 'TrackStartError') msg = 'Camera is busy (another app is using it).';
+                debugInfo.innerText = msg; showMsg(msg);
+                camBtn.innerText = 'Retry Camera';
+                return;
+            }
+
+            // ---- 2) 再懒加载 MediaPipe 模型（约 16 MB）。此时摄像头画面已经可见 ----
+            try {
+                const vision = await FilesetResolver.forVisionTasks('./vendor/mediapipe/wasm');
+                const buildOpts = function (delegate) {
+                    return {
+                        baseOptions: { modelAssetPath: './models/hand_landmarker.task', delegate: delegate },
+                        runningMode: 'VIDEO', numHands: 1
+                    };
+                };
+                try {
+                    handLandmarker = await HandLandmarker.createFromOptions(vision, buildOpts('GPU'));
+                } catch (gpuErr) {
+                    console.warn('GPU delegate failed, retrying on CPU:', gpuErr);
+                    handLandmarker = await HandLandmarker.createFromOptions(vision, buildOpts('CPU'));
+                }
+                debugInfo.innerText = 'Gesture Active: Show Hand';
+                camBtn.innerText = 'Gesture Active';
                 camBtn.classList.add('active');
                 isCameraRunning = true;
-            } catch(e) {
-                console.warn("Camera error:", e);
-                let msg = "Camera Error: " + e.name;
-                if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') msg = "Please allow camera access!";
-                else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') msg = "HTTPS required for camera!";
+                lastVideoTime = -1;
+                predictWebcam();
+            } catch (e) {
+                console.warn('MediaPipe error:', e);
+                const msg = 'Hand model failed: ' + (e.message || e.name || 'unknown');
                 debugInfo.innerText = msg; showMsg(msg);
-                camBtn.innerText = "Retry Camera";
+                camBtn.innerText = 'Camera on / model failed';
             }
         }
 // <!--

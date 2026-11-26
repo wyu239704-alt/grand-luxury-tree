@@ -20,6 +20,8 @@
         /* 修改背景为深色渐变 */
         body { 
             margin: 0; 
+            width: 100%;
+            height: 100%;
             overflow: hidden; 
             background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%); 
             background-color: #050d1a; 
@@ -28,7 +30,7 @@
             user-select: none;
             -webkit-user-select: none;
         }
-        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; cursor: grab; }
+        #canvas-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1; cursor: grab; }
         #canvas-container:active { cursor: grabbing; }
 
         /* UI Overlay */
@@ -920,12 +922,25 @@
         }
 
         function setupEvents() {
-            window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
+            function handleResize() {
+                const el = document.getElementById('canvas-container');
+                const w = (el && el.clientWidth) || window.innerWidth;
+                const h = (el && el.clientHeight) || window.innerHeight;
+                if (!w || !h || !renderer || !camera || !composer) return;
+                camera.aspect = w / h;
                 camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                composer.setSize(window.innerWidth, window.innerHeight);
-            });
+                renderer.setSize(w, h, true);
+                composer.setSize(w, h);
+            }
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('orientationchange', () => setTimeout(handleResize, 250));
+            if (window.ResizeObserver) {
+                const cEl = document.getElementById('canvas-container');
+                if (cEl) new ResizeObserver(handleResize).observe(cEl);
+            }
+            setTimeout(handleResize, 400);
+            setTimeout(handleResize, 1600);
+            setTimeout(handleResize, 3500);
             document.getElementById('file-input').addEventListener('change', handleImageUpload);
             document.getElementById('folder-input').addEventListener('change', handleImageUpload);
             camBtn.addEventListener('click', () => { initMediaPipe(); });

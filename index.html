@@ -64,9 +64,9 @@
 
         /* Typography */
         h1 { 
-            color: #fceea7; font-size: 8vw; 
-            max-size: 56px; margin: 0; font-weight: 400; 
-            letter-spacing: 6px; 
+            color: #fceea7; font-size: min(5.5vw, 56px); 
+            margin: 0; font-weight: 400; 
+            letter-spacing: 0.12em; white-space: nowrap; 
             text-shadow: 0 0 50px rgba(252, 238, 167, 0.6); 
             background: linear-gradient(to bottom, #fff, #eebb66);
             -webkit-background-clip: text; -webkit-text-fill-color: transparent;
@@ -75,6 +75,13 @@
             text-align: center; pointer-events: none;
         }
         @media (min-width: 768px) { h1 { font-size: 56px; } }
+        @media (max-width: 767px) {
+            #ui-layer { padding-top: 22px; }
+            .controls-wrapper { top: 64px; right: 10px; gap: 7px; }
+            .control-btn { padding: 8px 12px; font-size: 9px; letter-spacing: 1px; min-width: 0; }
+            .hint-text { display: none; }
+            .mode-btn { width: 42px; height: 42px; font-size: 17px; }
+        }
 
         /* Controls */
         .controls-wrapper {
@@ -388,8 +395,8 @@
             },
             camera: { z: 50 },
             preload: {
-                autoScanLocal: true,
-                scanCount: 200, 
+                autoScanLocal: false,
+                scanCount: 0, 
                 images: []
             }
         };

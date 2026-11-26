@@ -10,22 +10,30 @@
 
 👉 **https://wyu239704-alt.github.io/grand-luxury-tree/**
 
-电脑、手机、平板都能直接开。**首次加载约 20–26 MB**（3D 引擎 + MediaPipe 手势模型都在仓库里），耐心等几秒。
+电脑、手机、平板都能直接开。**首屏只拉 13 个请求**（three.js + 4 个 addon + 字体），3–5 秒进画面。
 
-## 这个版本做了什么（和原版的区别）
+## 和原版的三个区别
 
-原版把 three.js、MediaPipe、手势模型全挂在 jsDelivr / Google Fonts / storage.googleapis.com 上，国内经常卡住或直接加载失败，手势功能基本用不了。这一版全部本地化：
+### 1. 零 CDN（原版全部外链，国内经常白屏）
 
 | 依赖 | 原版 | 本版 |
 | --- | --- | --- |
 | three.js 0.160.0 + 4 个 addon | jsDelivr | `vendor/three/` |
 | MediaPipe tasks-vision + WASM | jsDelivr | `vendor/mediapipe/` |
 | 手势模型 `hand_landmarker.task` | storage.googleapis.com | `models/` |
-| 字体 Cinzel | Google Fonts | `fonts/`（woff2） |
-| FontAwesome | cdnjs | 已移除（只用于统计图标） |
+| 字体 Cinzel | Google Fonts | `fonts/` |
+| FontAwesome | cdnjs | 已移除 |
 | 访问统计 busuanzi / mapmyvisitors | 第三方 | 已移除 |
 
-结果：**零外部请求**，断网也能跑（本地服务器起得来就行）。
+实测 250 → 13 个网络请求，外部域名 0。
+
+### 2. 修掉原版的首屏性能坑
+
+原版 `CONFIG.preload.autoScanLocal` 会去扫 `./images/(1..200).jpg` 和 `.png`，**400 个必然 404 的请求**，把首屏拖到 30 秒以上。本版关掉自动扫描（`autoScanLocal: false`），改用右上角 **SELECT FOLDER / SELECT FILES** 手动选照片。
+
+### 3. 移动端适配
+
+原版 `h1 { font-size: 8vw; max-size: 56px }` 里 `max-size` 不是合法 CSS，手机上标题会撑出屏幕；`.controls-wrapper` 也会溢出。本版用 `min(5vw, 56px)` + 相对字距，并加 `@media (max-width: 767px)` 收窄右上按钮组、隐藏提示行。
 
 ## 怎么玩
 
@@ -36,7 +44,8 @@
 - ✊ **握紧拳头** — 粒子重新聚合成圣诞树
 - 🤏 **捏合手指** — 随机抓一张照片放大到眼前
 
-> 摄像头只在 `https://` 或 `localhost` 下可用。GitHub Pages 是 HTTPS，没问题。
+> 手势是**懒加载**的：只有你点 ENABLE GESTURE 才会去拉 8.7 MB WASM + 7.8 MB 模型，不影响首屏。
+> 摄像头只在 `https://` 或 `localhost` 下可用，Pages 是 HTTPS，没问题。
 
 ### 鼠标 / 触屏
 - 左键拖拽旋转，滚轮缩放
@@ -59,10 +68,10 @@ python -m http.server 8000
 ## 目录
 
 ```
-index.html                        页面本身（35 KB，逻辑全在这）
+index.html                        页面本身（45 KB，逻辑全在这）
 vendor/three/                     three.js 0.160.0 + EffectComposer / UnrealBloomPass / RoomEnvironment
 vendor/mediapipe/                 tasks-vision 0.10.3 + SIMD / 非 SIMD 两套 WASM
-models/hand_landmarker.task       手势识别模型（7.8 MB）
+models/hand_landmarker.task       手势识别模型（7.8 MB，懒加载）
 fonts/                            Cinzel 400/700 拉丁字符集
 ```
 

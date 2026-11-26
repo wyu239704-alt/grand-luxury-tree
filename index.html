@@ -952,7 +952,7 @@
 // --> 
         function animate() {
             requestAnimationFrame(animate);
-            const dt = Math.min(clock.getDelta(), 0.05);
+            const dt = clock.getDelta();
             if (STATE.hand.detected) {
                 if (STATE.mode === 'SCATTER') {
                     const targetRotY = STATE.hand.x * Math.PI * 0.9; 

@@ -64,7 +64,7 @@
 
         /* Typography */
         h1 { 
-            color: #fceea7; font-size: min(5.5vw, 56px); 
+            color: #fceea7; font-size: min(5vw, 56px); 
             margin: 0; font-weight: 400; 
             letter-spacing: 0.12em; white-space: nowrap; 
             text-shadow: 0 0 50px rgba(252, 238, 167, 0.6); 
@@ -75,13 +75,6 @@
             text-align: center; pointer-events: none;
         }
         @media (min-width: 768px) { h1 { font-size: 56px; } }
-        @media (max-width: 767px) {
-            #ui-layer { padding-top: 22px; }
-            .controls-wrapper { top: 64px; right: 10px; gap: 7px; }
-            .control-btn { padding: 8px 12px; font-size: 9px; letter-spacing: 1px; min-width: 0; }
-            .hint-text { display: none; }
-            .mode-btn { width: 42px; height: 42px; font-size: 17px; }
-        }
 
         /* Controls */
         .controls-wrapper {
@@ -265,6 +258,16 @@
             font-weight: bold;
             font-size: 14px;
             text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+    
+        /* ---- mobile ---- */
+        @media (max-width: 767px) {
+            #ui-layer { padding-top: 22px; }
+            .controls-wrapper { top: 64px; right: 10px; gap: 7px; }
+            .control-btn { padding: 8px 12px; font-size: 9px; letter-spacing: 1px; min-width: 0; }
+            .hint-text { display: none; }
+            .mode-btn { width: 42px; height: 42px; font-size: 17px; }
+            body, #ui-layer { overflow: hidden; }
         }
     </style>
     
@@ -949,7 +952,7 @@
 // --> 
         function animate() {
             requestAnimationFrame(animate);
-            const dt = clock.getDelta();
+            const dt = Math.min(clock.getDelta(), 0.05);
             if (STATE.hand.detected) {
                 if (STATE.mode === 'SCATTER') {
                     const targetRotY = STATE.hand.x * Math.PI * 0.9; 
